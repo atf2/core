@@ -1,0 +1,24 @@
+{
+    "name": "atf/core",
+    "description": "Core classes for writing web pages",
+    "type": "library",
+    "keywords": ["page", "HTML", "PHP"],
+    "authors": [
+        {
+            "name": "Andrew Fisher",
+            "email": "andrew@atf.me.uk",
+            "role": "developer"
+        }
+    ],
+    "license": "MPL-2.0",
+    "support": {
+        "email": "andrew@atf.me.uk"
+    },
+    "autoload": {
+        "psr-4": {
+            "atf\\Core\\": "./"
+        }
+    },
+    "require": {"php": "^7"}
+}
+
