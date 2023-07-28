@@ -15,12 +15,12 @@ abstract class Page extends AnObject
         $this->title = $title;
     }
     
-    protected function PostView()
+    protected function postView()
     {
         echo "</body>\n</html>\n";
     }
 
-    protected function Prepare() {
+    protected function prepare() {
         return;
     }
     
@@ -31,28 +31,28 @@ abstract class Page extends AnObject
      * The idea is that the PreView and PostView from each class are wrapped
      * around the view (including PreView and PostView) of subclasses.
      */
-    protected function PreView()
+    protected function preView()
     {
         /** @todo Generate polyglot HTML (Html5 which is also valid XHTML) */
 
         echo "<!DOCTYPE html>\n",
              "<html lang=en-gb>\n",
              "<head>\n";
-        $this->WriteHeaderContent();
+        $this->writeHeaderContent();
         echo "</head>\n",
              "<body>\n";
         if (!$this->headerContentWritten)
             echo "<p class=error>Program error: header content not written";
     }
 
-    public function Process() {
-        $this->Prepare();
-        $this->PreView();
-        $this->View();
-        $this->PostView();
+    public function process() {
+        $this->prepare();
+        $this->preView();
+        $this->view();
+        $this->postView();
     }
     
-    protected function WriteHeaderContent()
+    protected function writeHeaderContent()
     {
         echo "<meta name=robots content=noindex>\n",
              "<meta name=viewport content='width=device-width, initial-scale=1'>\n",

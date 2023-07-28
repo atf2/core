@@ -52,7 +52,7 @@ class Html extends AnObject
    * @param string|Html the string to be converted.  If the argument is an Html node it will be
    *           returned unchanged.
    */
-  static public function Raw( $s )
+  static public function raw( $s )
   {
     if ($s instanceof Html) return $s;
     assert( is_string( $s ) );
@@ -66,10 +66,10 @@ class Html extends AnObject
   // ==========================
   // Creates an HTML node containing a sequence of nodes given as arguments.  The
   // containing node has no tag.
-  static public function Sequence()
+  static public function sequence()
   {
     $html = new Html( '' );
-    for ($i = 0; $i < func_num_args(); $i++) $html->Add( func_get_arg($i) );
+    for ($i = 0; $i < func_num_args(); $i++) $html->add( func_get_arg($i) );
     return $html;
   }
 
@@ -103,7 +103,7 @@ class Html extends AnObject
      * whereas echo Html::Tag( 'p', 'class','fred', 'Hello ', Html::Tag( 'span', 'World' ) );
      * would output "<p class=fred>Hello <span>World</span>".
      */
-    static public function Tag( $tag = '' )
+    static public function tag( $tag = '' )
     {
         $attributesEnded = true;
         $i = 0; // Position of first argument after $tag (which may not be present)
@@ -123,8 +123,8 @@ class Html extends AnObject
             else $attributeValue = func_get_arg($i);
             if (!is_string($attributeName) ||
                 is_a( $attributeValue, "atf\Core\Html" )) $attributesEnded = true;
-            if ($attributesEnded) $html->Add( $attributeName, $attributeValue );
-            else $html->AddAttribute( $attributeName, $attributeValue );
+            if ($attributesEnded) $html->add( $attributeName, $attributeValue );
+            else $html->addAttribute( $attributeName, $attributeValue );
         }
         return $html;
     }
@@ -136,9 +136,9 @@ class Html extends AnObject
   //
   // $s the string to be included.  If the string contains any characters with special
   //           meaning in HTML, they will be escaped.  Thus:
-  //           echo $html->Text( "y < x & x = 2" );
+  //           echo $html->text( "y < x & x = 2" );
   //           would output "y &lt; x &amp; x = 2".
-  static public function Text( $s )
+  static public function text( $s )
   {
     return Html::Raw( str_replace( "\n", "<br/>\n", htmlspecialchars( $s ) ) );
   }
@@ -166,8 +166,8 @@ class Html extends AnObject
    * Note that if you wish to add a string of raw HTML to the node you must use Html::Raw before
    * passing it to this method.
    *
-   * For example: `$p = Html::Tag('p'); echo $p->Add( '<b>Hello</b>' );` will output `<p>&lt;b>Hello&lt;/b></p>`
-   * whereas `$p = Html::Tag('p'); echo $p->Add( Html::Raw('<b>Hello</b>') );` will output `<p><b>Hello</b></p>`
+   * For example: `$p = Html::Tag('p'); echo $p->add( '<b>Hello</b>' );` will output `<p>&lt;b>Hello&lt;/b></p>`
+   * whereas `$p = Html::Tag('p'); echo $p->add( Html::Raw('<b>Hello</b>') );` will output `<p><b>Hello</b></p>`
    *
    * @param Html|array|string|null $child  an Html node to be appended to the contents of this node.
    *           If an array is given then its elements will be added to the contents of this node.
@@ -175,7 +175,7 @@ class Html extends AnObject
    *           Additional parameters will be added in the same way as the first.
    * @return self This node will have additional child nodes on return.
    */
-  public function Add( $child )
+  public function add( $child )
   {
     if (!$this->children) $this->children = array();
     for ($i = 0; $i < func_num_args(); $i++)
@@ -183,7 +183,7 @@ class Html extends AnObject
       if (!$child) continue;
       elseif (is_numeric( $child )) $this->children[] = (string) $child;
       elseif (is_array( $child )) // Argument is an array... add the elements one at a time
-        foreach ($child as $c) $this->Add( $c );
+        foreach ($child as $c) $this->add( $c );
       elseif ($child instanceOf Html) {
         if ($child->tag) $this->children[] = $child;
         elseif ($child->children != null)
@@ -196,13 +196,72 @@ class Html extends AnObject
     return $this;
   }
 
+  /** Add one or more children after a given child of this node.
+   *
+   * The children may be given as arguments or a single array argument can specify multiple
+   * children.
+   *
+   * Note that if you wish to add a string of raw HTML to the node you must use Html::Raw before
+   * passing it to this method.
+   *
+   * For example: `$p = Html::Tag('p', 'Goodbye'); echo $p->addAfter( 0, '<b>Hello</b>' );`
+   * will output `<p>&lt;b>Hello&lt;/b>Goodbye</p>`
+   * whereas `$p = Html::Tag('p','Goodbye'); echo $p->addAfter( 0, Html::Raw('<b>Hello</b>') );`
+   * will output `<p><b>Hello</b>Goodbye</p>`
+   *
+   * @param int|Html $position  the position where the additional child(ren) are to be added.
+   *           If $position is an integer the additional children will be added after
+   *           the $position'th existing child.  $Position should be zero to insert before
+   *           all existing children.
+   *           If $position is a Html object which is already a direct child of the current code
+   *           then the additional children will be added after that child.
+   * @param Html|array|string|null $child  an Html node to be appended to the contents of this node.
+   *           If an array is given then its elements will be added to the contents of this node,
+   *           maintaining the order of its elements.
+   *           If a string is given then it will be converted to a Text node before being added.
+   *           Additional parameters will be added in the same way as the first.
+   * @return self This node will have additional child nodes on return.
+   */
+  public function addAfter( $position, $child )
+  {
+    if (!$this->children) $this->children = array();
+    for ($i = 1; $i < func_num_args(); $i++)
+    { $child = func_get_arg( $i );
+      if (!$child) continue;
+      if (is_array( $child )) {
+        // Argument is an array... add all the elements
+        array_splice( $this->children, $position, 0, $child );
+        $position += count( $child );
+      } elseif ($child instanceOf Html) {
+        if ($child->tag) {
+          // Argument is an Html object (but not a sequence) so just add it
+          // in to the array of children.
+          array_splice( $this->children, $position, 0, [$child] );
+          $position++;
+        } else {
+          // Argument is an Html Sequence... add all it's elements
+          // (but avoid adding a null in case child has no children array)
+          if ($child->children) {
+            array_splice( $this->children, $position, 0, $child->children );
+            $position += count( $child->children );
+          }
+        }
+      } else {
+        if (!is_string( $child )) $child = (string) $child;
+        array_splice( $this->children, $position++, 0,
+                     str_replace( "\n", "<br/>\n", htmlspecialchars( $child ) ) );
+      }
+    }
+    return $this;
+  }
+
   // =====================================================================================
   // H t m l -> A d d A t t r i b u t e
   // ==================================
   // Add one or more attributes to this node; this may also alter existing
   // attributes.  Each attribute is specified by two arguments: the first giving
   // the attribute name and the second giving the attribute value.
-  public function AddAttribute()
+  public function addAttribute()
   {
     assert( $this->tag != '' );
     if ($this->attr === null) $this->attr = array();
@@ -219,40 +278,51 @@ class Html extends AnObject
   /** Construct an HTML node and add it to the contents of the current node.
    *
    */
-  public function AddTag( $tag )
+  public function addTag( $tag )
   {
     $html = call_user_func_array( __NAMESPACE__ . '\Html::Tag', func_get_args() );
-    $this->Add( $html );
+    $this->add( $html );
+    return $this;
+  }
+
+  /** Construct an HTML node and add it to the contents of the current node.
+   *
+   */
+  public function addTagAfter( $position, $tag )
+  { $args = func_get_args();
+    array_shift( $args );
+    $html = call_user_func_array( array(__NAMESPACE__ . '\Html', 'tag'), $args );
+    $this->addAfter( $position, $html );
     return $this;
   }
 
   /** Return number of children of this node
    * @return int the number of children
    */
-  public function ChildCount()
+  public function childCount()
   {
     if ($this->children == null) return 0;
     return count( $this->children );
   }
 
   // ===============================================================================================
-  // H t m l -> M y D e b u g V a l u e
-  // ==================================
-  public function MyDebugValue()
+  // H t m l -> m y D e b u g S t r i n g
+  // ====================================
+  public function myDebugString()
   {
     $s = "Html( tag:{$this->tag}, attributes:" . DebugValue($this->attr) . ", " .
           count($this->children) . " children<br/>\n";
     return $s;
   }
 
-  public function IsEmpty() {
+  public function isEmpty() {
     return $this->tag == '' && !$this->children;
   }
 
   /** Return the last of this node's children, or null if it has none.
    *
    */
-  public function LastChild()
+  public function lastChild()
   {
     if (!$this->children) return null;
     return $this->children[ count($this->children)-1 ];
@@ -281,7 +351,7 @@ class Html extends AnObject
       $childIndent = $lineLength;
       if ($this->attr !== null)
         foreach ($this->attr as $a => $v)
-        { if ($v === null) $attr = " $a";
+        { if ($v === '' || $v === null) $attr = " $a";
           elseif (strpos($v,"'") !== false) $attr = " $a=\"" . htmlspecialchars($v) . '"';
           elseif (strpbrk( $v, ' "=`' ) !== false)
              $attr = " $a='" . htmlspecialchars($v, ENT_NOQUOTES) . "'";
@@ -356,15 +426,15 @@ class Html extends AnObject
   // ==================
   // Create a new HTML element with the given attributes and use the current HTML element
   // as it's contents; return the new element.
-  public function Wrap( $tag )
+  public function wrap( $tag )
   {
     $parent = new Html( $tag );
     for ($i = 1; $i < func_num_args(); $i += 2)
     { $attributeName = func_get_arg($i);
       $attributeValue = func_get_arg($i+1);
-      $parent->AddAttribute($attributeName, $attributeValue );
+      $parent->addAttribute($attributeName, $attributeValue );
     }
-    return $parent->Add( $this );
+    return $parent->add( $this );
   }
 }
 ?>
