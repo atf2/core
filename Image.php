@@ -276,11 +276,13 @@ class Image extends AnObject
       if ($image && $newImage && imagecopyresampled( $newImage, $image, 0, 0, 0, 0, $width, $height,
                                                                       $this->width, $this->height ))
       { // echo "Writing $cacheFilename<br/>\n";
-        if ($this->type == IMAGETYPE_GIF)      $ok = imagegif( $newImage, $cacheFilename );
-        elseif ($this->type == IMAGETYPE_JPEG)  $ok = imagejpeg( $newImage, $cacheFilename );
-        elseif ($this->type == IMAGETYPE_PNG)  $ok = imagepng( $newImage, $cacheFilename );
-        elseif ($this->type == IMAGETYPE_WBMP) $ok = imagewbmp( $newImage, $cacheFilename );
-        elseif ($this->type == IMAGETYPE_XPM)  $ok = imagexpm( $newImage, $cacheFilename );
+        $tempFilename = $cacheFilename . '.tmp';
+        if ($this->type == IMAGETYPE_GIF)      $ok = imagegif( $newImage, $tempFilename );
+        elseif ($this->type == IMAGETYPE_JPEG)  $ok = imagejpeg( $newImage, $tempFilename );
+        elseif ($this->type == IMAGETYPE_PNG)  $ok = imagepng( $newImage, $tempFilename );
+        elseif ($this->type == IMAGETYPE_WBMP) $ok = imagewbmp( $newImage, $tempFilename );
+        elseif ($this->type == IMAGETYPE_XPM)  $ok = imagexpm( $newImage, $tempFilename );
+        if ($ok) $ok = rename( $tempFilename, $cacheFilename );
       }
       imagedestroy( $image );
       imagedestroy( $newImage );
@@ -341,7 +343,7 @@ class Image extends AnObject
   public static function WriteImageData( $url, $width )
   { $img = new Image( $url );
     $newWidth = $img->ChooseWidth( $width );
-    $img->WrImageData( $img->ChooseWidth( $width ) );
+    $img->WrImageData( $newWidth );
   }
 }
 ?>
