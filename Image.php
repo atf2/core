@@ -282,7 +282,7 @@ class Image extends AnObject
         elseif ($this->type == IMAGETYPE_PNG)  $ok = imagepng( $newImage, $tempFilename );
         elseif ($this->type == IMAGETYPE_WBMP) $ok = imagewbmp( $newImage, $tempFilename );
         elseif ($this->type == IMAGETYPE_XPM)  $ok = imagexpm( $newImage, $tempFilename );
-        if ($ok) $ok = rename( $tempFilename, $cacheFilename )
+        if ($ok) $ok = rename( $tempFilename, $cacheFilename );
       }
       imagedestroy( $image );
       imagedestroy( $newImage );
