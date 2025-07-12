@@ -1,5 +1,5 @@
 <?php
-namespace atf\Core;
+namespace atf\core;
 
 // File AnObject.php defines a class to act as ancestor to all other classes.
 //
@@ -55,7 +55,7 @@ class AnObject
      *           such as "Array[14]" the generated HTML will contain all the detail
      *           down to the specified depth, which could result in large output.
      */
-    public static function debug($v, $depth = 0)
+    public static function debug($v = null, $depth = 0)
     {
         if (!self::$debugSupportWritten) {
             echo <<<endText
@@ -160,6 +160,8 @@ class AnObject
     {
         if ($v === null) {
             echo "null";
+        } elseif (!isset($v)) {
+            echo "**unset**";
         } elseif (is_string($v)) {
             echo '"', htmlspecialchars($v), '"';
             // echo '"', str_replace(['"'], ['\"'], $v), '"';
@@ -172,6 +174,7 @@ class AnObject
             $myValueBrowserObjectIds = self::$debugObjectIds;
             if (count($v)) echo "<span class=trigger>";
             echo "array[", count($v), "]";
+            if ($depth == 1) return;
             if (count($v)) echo "<span class=more> ...</span></span>";
             // Scan elements looking for objects and noting their Ids.
             foreach ($v as $kv) {
@@ -180,8 +183,7 @@ class AnObject
             }
             // Now write each element in turn
             foreach ($v as $k => $kv) {
-                if ($depth <= 1) echo "<div class=contracted>";
-                else echo "<div class=expanded>";
+                echo "<div class=contracted>";
                 echo "<span class=arrayKey>$k</span> => ";
                 if (is_object($kv)) {
                     $kid = spl_object_id($kv);
@@ -206,32 +208,39 @@ class AnObject
                 $s = (string) $v;
                 if (strlen($s) > 20) $s = substr($s, 0, 20);
                 echo ' ', htmlspecialchars($s);
+            } elseif (is_a($v, "DateTime")) {
+                echo $v->format( ' r' );
+                return;
             }
+            if ($depth == 1) return;
             echo "<span class=more> ...</span></span>";
             $reflection = new \ReflectionObject($v);
             $properties = $reflection->getProperties();
             usort($properties, fn($a, $b) => $a->getName() <=> $b->getName());
             foreach ($properties as $property) {
-                if ($depth <= 1) echo "<div class=contracted>";
-                else echo "<div class=expanded>";
+                if ($property->isStatic()) continue; // Ignore static properties
+                echo "<div class=contracted>";
                 if ($property->isPublic()) echo "public ";
                 elseif ($property->isProtected()) echo "protected ";
                 elseif ($property->isPrivate()) echo "private ";
                 echo "<span class=propertyName>{$property->getName()}</span>";
                 if (!$property->isPublic()) $property->setAccessible(true);
                 echo " = ";
-                $pv = $property->getValue($v);
-                if (is_object($pv)) {
-                    $pvid = spl_object_id($pv);
-                    if (array_key_exists($pvid, $myValueBrowserObjectIds)) {
-                        self::writeValueLinkInDebug($pv);
+                if ($property->isInitialized($v)) {
+                    $pv = $property->getValue($v);
+                    if (is_object($pv)) {
+                        $pvid = spl_object_id($pv);
+                        if (array_key_exists($pvid, $myValueBrowserObjectIds)) {
+                            self::writeValueLinkInDebug($pv);
+                        } else {
+                            self::writeValueInDebug($pv, $depth - 1);
+                            $myValueBrowserObjectIds[$pvid] = true;
+                        }
                     } else {
                         self::writeValueInDebug($pv, $depth - 1);
-                        $myValueBrowserObjectIds[$pvid] = true;
                     }
-                } else {
-                    self::writeValueInDebug($pv, $depth - 1);
                 }
+                else echo "**unset**";
                 echo "</div>\n";
             }
         } else {
@@ -255,7 +264,8 @@ class AnObject
     {
         if ($value === null) return "null";
         if (is_string($value)) {
-            if (strlen($s) > 50) return '"' . htmlspecialchars(substr( $s, 0, 47 )) . '"...';
+            if (strlen($value) > 50)
+                return '"' . htmlspecialchars(substr( $value, 0, 47 )) . '"...';
             return '"' . htmlspecialchars( $value ) . '"';
         }
         if (is_integer($value)) return $value;

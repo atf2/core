@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace atf\Core;
+namespace atf\core;
 use PHPUnit\Framework\TestCase;
 
 class Bar extends AnObject

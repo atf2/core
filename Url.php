@@ -3,7 +3,7 @@
 //
 // Copyright (c) 2012 Andrew Fisher, WeybridgePC
 // Contact the author and copyright holder at http://www.atf.me.uk/
-namespace atf\Core;
+namespace atf\core;
 
 class Url extends AnObject
 { private $queryString = array();
@@ -21,21 +21,30 @@ class Url extends AnObject
         else $this->queryString[urldecode($keyValuePair)] = '';
     } }
     for ($i = 1; $i < func_num_args(); $i += 2)
-      $this->queryString[ func_get_arg( $i ) ] = func_get_arg( $i + 1 );
+      $this->queryString[ func_get_arg( $i ) ] = (string) func_get_arg( $i + 1 );
   }
 
   static public function newAbs( $url = '' )
   { $url = new Url( $url );
     for ($i = 1; $i < func_num_args(); $i += 2)
-      $url->queryString[ func_get_arg( $i ) ] = func_get_arg( $i + 1 );
+      $url->queryString[ func_get_arg( $i ) ] = (string) func_get_arg( $i + 1 );
     if (!$url->baseUrl) $url->baseUrl = $_SERVER['SCRIPT_NAME'];
     return $url;
   }    
 
-    public function add( $arg, $value )
-    {   assert( (func_num_args() % 2) == 0 );
-        for ($i = 0; $i < func_num_args(); $i += 2)
+    public function add( $arg, $value = null )
+    {
+        if (func_num_args() == 1) {
+            // A single argument should be a querystring containing zero or more
+            // arg=val pairs seperated by commas.
+            parse_str( $arg, $args );
+            $this->queryString = array_merge($this->queryString, $args);
+            return $this;
+        }
+        assert( (func_num_args() % 2) == 0 );
+        for ($i = 0; $i < func_num_args(); $i += 2) {
             $this->queryString[func_get_arg($i)] = (string) func_get_arg($i+1);
+        }
         return $this;
     }
 
@@ -51,6 +60,17 @@ class Url extends AnObject
   { return '"' . htmlspecialchars( (string) $this ) . '"';
   }
 
+  /** remove a querystring argument from the url
+   *
+   * @param string $arg  the name of the parameter to be removed.
+   */
+  public function remove( string $arg )
+  {
+      if (array_key_exists( $arg, $this->queryString )) {
+          unset( $this->queryString[$arg] );
+      }
+  }
+  
   // =====================================================================================
   // U r l -> M a k e S a f e
   // ========================

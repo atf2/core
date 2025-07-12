@@ -1,5 +1,5 @@
 <?php
-namespace atf\Core;
+namespace atf\core;
 
 /**
  * File Html.class.php defines the Html class
@@ -122,7 +122,7 @@ class Html extends AnObject
             }
             else $attributeValue = func_get_arg($i);
             if (!is_string($attributeName) ||
-                is_a( $attributeValue, "atf\Core\Html" )) $attributesEnded = true;
+                is_a( $attributeValue, "atf\core\Html" )) $attributesEnded = true;
             if ($attributesEnded) $html->add( $attributeName, $attributeValue );
             else $html->addAttribute( $attributeName, $attributeValue );
         }
@@ -180,7 +180,7 @@ class Html extends AnObject
     if (!$this->children) $this->children = array();
     for ($i = 0; $i < func_num_args(); $i++)
     { $child = func_get_arg( $i );
-      if (!$child) continue;
+      if ($child === null) continue;
       elseif (is_numeric( $child )) $this->children[] = (string) $child;
       elseif (is_array( $child )) // Argument is an array... add the elements one at a time
         foreach ($child as $c) $this->add( $c );

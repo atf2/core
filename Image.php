@@ -1,5 +1,5 @@
 <?php
-namespace atf\Core;
+namespace atf\core;
 
 /**
  * File Img.class.php supports dynamic resizing of images and generation of appropriate <img> tags
